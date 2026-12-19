@@ -57,6 +57,11 @@ jobs:
           if [ "$ndk" != "28.2.13676358" ]; then pkgs+=("ndk;28.2.13676358"); fi
           "$sm" --sdk_root="$sdk" "${pkgs[@]}"
           flutter config --no-analytics --android-sdk "$sdk"
+          # The runner image exports ANDROID_NDK_HOME for its own prefixed NDK;
+          # the native helpers pin 28.2.13676358, so point the build at ours.
+          ndk_home="$sdk/ndk/28.2.13676358"
+          test -d "$ndk_home"
+          echo "ANDROID_NDK_HOME=$ndk_home" >> "$GITHUB_ENV"
           flutter doctor -v || true
 
       - name: Resolve dependencies
