@@ -1,0 +1,91 @@
+# Fork build: the upstream release workflow needs a self-hosted runner, repo
+# secrets and the licensed companion pack. This one builds the same app on a
+# hosted runner without the companion pack, as a side build that installs next
+# to the released DSH Go (its own package and data).
+name: Build direct-host APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.47.7
+  NODE_VERSION: 24.22.3
+  GRADLE_VERSION: 9.3.1
+  GRADLE_OPTS: -Xmx2560m -XX:MaxMetaspaceSize=768m -Dorg.gradle.daemon=false -Dorg.gradle.vfs.watch=false -Dorg.gradle.workers.max=2
+  TZ: Asia/Shanghai
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: ${{ env.GRADLE_VERSION }}
+
+      - name: Install the Android SDK packages Flutter and the native helpers need
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          ext=$(find "$FLUTTER_ROOT/packages/flutter_tools/gradle/src/main" -name 'FlutterExtension.*' -print -quit)
+          ndk=$(grep -oE 'ndkVersion[^"]*"[0-9.]+"' "$ext" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          sdkv=$(grep -oE 'compileSdkVersion[^0-9]*[0-9]+' "$ext" | grep -oE '[0-9]+$' | head -1)
+          echo "compileSdk=$sdkv ndk=$ndk sdk=$sdk"
+          sm="$sdk/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sm" --sdk_root="$sdk" --licenses >/dev/null || true
+          pkgs=("platform-tools" "platforms;android-$sdkv" "build-tools;$sdkv.0.0" "ndk;$ndk" "cmake;3.22.1")
+          if [ "$ndk" != "28.2.13676358" ]; then pkgs+=("ndk;28.2.13676358"); fi
+          "$sm" --sdk_root="$sdk" "${pkgs[@]}"
+          flutter config --no-analytics --android-sdk "$sdk"
+          flutter doctor -v || true
+
+      - name: Resolve dependencies
+        working-directory: app
+        run: flutter pub get --enforce-lockfile
+
+      - name: Regenerate localizations and analyze
+        working-directory: app
+        run: |
+          python3 tool/l10n_merge.py
+          flutter analyze --no-pub
+
+      - name: Restore runtime downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: runtime/.cache
+          key: runtime-downloads-${{ hashFiles('runtime/build-runtime.sh', 'runtime/locks/**') }}
+          restore-keys: runtime-downloads-
+
+      - name: Build the arm64 runtime
+        run: bash runtime/build-runtime.sh arm64-v8a
+
+      - name: Build the arm64 side APK
+        run: bash tooling/build-apk.sh -f arm64 --release --side --no-companion --no-star --build-name 2.1.2-direct
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dsh-go-direct-apk
+          path: app/build/app/outputs/flutter-apk/app-arm64-release.apk
+          if-no-files-found: error
+          retention-days: 7

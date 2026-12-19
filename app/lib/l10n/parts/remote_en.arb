@@ -670,5 +670,44 @@
         "type": "String"
       }
     }
-  }
+  },
+  "remoteDirectSection": "Direct servers",
+  "remoteDirectSectionHint": "Server URL + access token (LAN or reverse proxy)",
+  "remoteDirectAdd": "Add a direct server",
+  "remoteDirectEmpty": "No direct servers yet",
+  "remoteDirectName": "Connection name",
+  "remoteDirectNameHint": "Home computer",
+  "remoteDirectUrl": "Server URL",
+  "remoteDirectUrlHint": "http://192.168.1.10:3080",
+  "remoteDirectUrlNote": "http://, https://, or paste the full link with ?token=",
+  "remoteDirectUrlInvalid": "That server URL is not usable",
+  "remoteDirectToken": "Access token",
+  "remoteDirectTokenHint": "Paste the access token",
+  "remoteDirectPaste": "Paste from clipboard",
+  "remoteDirectTokenRequired": "Enter the access token",
+  "remoteDirectShowToken": "Show token",
+  "remoteDirectHideToken": "Hide token",
+  "remoteDirectEdit": "Edit direct server",
+  "remoteDirectDelete": "Delete connection",
+  "remoteDirectDeleteBody": "Delete \"{name}\"? Its saved token and login cookie are removed too.",
+  "@remoteDirectDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDirectTesting": "Testing the connection",
+  "remoteDirectTestOk": "Connected · {ms} ms",
+  "@remoteDirectTestOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDirectTestFail": "Connection failed",
+  "remoteDirectSaved": "Saved",
+  "remoteDirectHelp": "Run dsh web on this phone or a server, then enter its address and the access token it printed. You can also paste the full link carrying ?token=.",
+  "webDirectUnavailable": "Use the native chat and files with a direct server"
 }

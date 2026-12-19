@@ -24,6 +24,7 @@ import '../shell/page_frame.dart';
 import '../theme/app_icons.dart';
 import '../theme/theme.dart';
 import '../web/web_view_page.dart';
+import 'direct_host_form.dart';
 import 'devices_page.dart';
 import 'host_key_dialog.dart';
 import 'host_status.dart';
@@ -135,10 +136,43 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
     if (nothingHere && ref.read(activeHostProvider).isLocal) await _use(HostRef.ssh(saved.id));
   }
 
+  Future<void> _addDirect() async {
+    final saved = await Navigator.of(context)
+        .push<DirectHostConfig>(MaterialPageRoute(builder: (_) => const DirectHostFormPage()));
+    if (saved == null || !mounted) return;
+    final nothingHere = ref.read(localRuntimeProvider).status.runtimeMissing;
+    if (nothingHere && ref.read(activeHostProvider).isLocal) await _use(HostRef.direct(saved.id, name: saved.name));
+  }
+
+  /// Long-press on a direct row: forget it (and its token/cookie).
+  Future<void> _deleteDirect(DirectHostConfig config) async {
+    final l10n = context.l10n;
+    final ok = await showAppDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.remoteDirectDelete),
+        content: Text(l10n.remoteDirectDeleteBody(config.name)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: Text(l10n.commonCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: DshColors.of(dialog).danger,
+              foregroundColor: DshColors.of(dialog).onDanger,
+            ),
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.commonDelete),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(hostsProvider.notifier).removeDirect(config.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final ssh = ref.watch(hostsProvider.select((s) => s.ssh));
+    final direct = ref.watch(hostsProvider.select((s) => s.direct));
     final readFailed = ref.watch(hostsProvider.select((s) => s.readError != null));
     final active = ref.watch(activeHostProvider);
     final (signedIn, refreshing) = ref.watch(
@@ -191,10 +225,31 @@ class _RemoteScreenState extends ConsumerState<RemoteScreen> {
           ],
         ),
         SettingsSection(
+          title: l10n.remoteDirectSection,
+          footer: Text(l10n.remoteDirectSectionHint),
+          children: [
+            for (final h in direct)
+              _DirectRow(
+                config: h,
+                active: active == HostRef.direct(h.id),
+                onTap: () => unawaited(_use(HostRef.direct(h.id, name: h.name))),
+                onEdit: () => push(DirectHostFormPage(existing: h)),
+                onDelete: () => unawaited(_deleteDirect(h)),
+              ),
+            SettingsTile(
+              icon: AppIcons.add,
+              tinted: false,
+              spot: Spots.addDirectHost,
+              subtitle: direct.isEmpty ? l10n.remoteDirectEmpty : null,
+              onTap: () => unawaited(_addDirect()),
+            ),
+          ],
+        ),
+        SettingsSection(
           title: l10n.remoteConnectionSettings,
           children: [
             // Only meaningful once there is a host to come back to.
-            if (ssh.isNotEmpty || signedIn)
+            if (ssh.isNotEmpty || direct.isNotEmpty || signedIn)
               SettingsSwitchTile(
                 key: const ValueKey('remote-auto-connect'),
                 spot: Spots.remoteAutoConnect,
@@ -333,11 +388,13 @@ class _ActiveCard extends ConsumerWidget {
     final view = HostStatusView.ofLink(status);
     final name = ref.watch(hostNameProvider(active)) ?? l10n.commonRemoteHost;
     final ssh = active.kind == HostKind.ssh ? ref.watch(hostsProvider).sshById(active.id) : null;
+    final direct = active.kind == HostKind.direct ? ref.watch(hostsProvider).directById(active.id) : null;
     final error = status.error;
     // Errors a retry can't fix go to the host's settings (SSH) or the trust
     // check (relay) instead.
     final needsLogin = active.kind == HostKind.relay && error?.kind == HostLinkErrorKind.notLoggedIn;
     final needsSettings = ssh != null && error != null && !error.retryable;
+    final needsDirectSettings = direct != null && error != null && !error.retryable;
     final needsTrust =
         active.kind == HostKind.relay &&
         (error?.kind == HostLinkErrorKind.hostKeyMismatch || error?.kind == HostLinkErrorKind.hostKeyUnverified);
@@ -406,6 +463,13 @@ class _ActiveCard extends ConsumerWidget {
                         () =>
                             Navigator.of(context)
                                 .push(MaterialPageRoute<void>(builder: (_) => SshHostFormPage(existing: ssh))),
+                      )
+                    : needsDirectSettings
+                    ? (
+                        l10n.remoteHostSettings,
+                        () =>
+                            Navigator.of(context)
+                                .push(MaterialPageRoute<void>(builder: (_) => DirectHostFormPage(existing: direct))),
                       )
                     : needsTrust
                     ? (
@@ -666,6 +730,50 @@ class _SshRow extends ConsumerWidget {
           icon: const Icon(AppIcons.configure, size: 20),
           tooltip: l10n.commonEdit,
           onPressed: onEdit,
+        ),
+      ),
+    );
+  }
+}
+
+/// One saved direct host (URL + token), with its live state when it is active.
+/// Long-press forgets it, like the delete button in its form.
+class _DirectRow extends ConsumerWidget {
+  const _DirectRow({
+    required this.config,
+    required this.active,
+    required this.onTap,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final DirectHostConfig config;
+  final bool active;
+  final VoidCallback onTap;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final view = active ? watchHostStatus(ref, HostRef.direct(config.id)) : null;
+    return Semantics(
+      selected: active,
+      inMutuallyExclusiveGroup: true,
+      child: GestureDetector(
+        onLongPress: onDelete,
+        child: SettingsTile(
+          icon: hostKindIcon(HostKind.direct),
+          tinted: false,
+          title: config.name,
+          subtitle: config.baseUrl,
+          onTap: onTap,
+          value: view == null ? null : _HostState(view),
+          trailing: _EdgeIconButton(
+            icon: const Icon(AppIcons.configure, size: 20),
+            tooltip: l10n.commonEdit,
+            onPressed: onEdit,
+          ),
         ),
       ),
     );

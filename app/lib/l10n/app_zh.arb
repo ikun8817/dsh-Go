@@ -15627,6 +15627,45 @@
   "execHostErrNetwork": "连不上这台电脑，检查网络",
   "execHostErrPrepare": "没能在这台电脑上准备好执行环境",
   "execHostErrUnavailable": "连不上这台电脑",
+  "remoteDirectSection": "直连服务器",
+  "remoteDirectSectionHint": "服务器地址 + 访问 Token（局域网或反向代理）",
+  "remoteDirectAdd": "添加直连服务器",
+  "remoteDirectEmpty": "还没有直连服务器",
+  "remoteDirectName": "连接名称",
+  "remoteDirectNameHint": "家里的电脑",
+  "remoteDirectUrl": "服务器地址",
+  "remoteDirectUrlHint": "http://192.168.1.10:3080",
+  "remoteDirectUrlNote": "支持 http://、https://，或粘贴带 ?token= 的完整链接",
+  "remoteDirectUrlInvalid": "服务器地址无效",
+  "remoteDirectToken": "访问 Token",
+  "remoteDirectTokenHint": "粘贴访问 Token",
+  "remoteDirectPaste": "从剪贴板粘贴",
+  "remoteDirectTokenRequired": "请填写访问 Token",
+  "remoteDirectShowToken": "显示 Token",
+  "remoteDirectHideToken": "隐藏 Token",
+  "remoteDirectEdit": "编辑直连服务器",
+  "remoteDirectDelete": "删除连接",
+  "remoteDirectDeleteBody": "删除「{name}」？已保存的 Token 和登录凭据也会删除。",
+  "@remoteDirectDeleteBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "remoteDirectTesting": "正在测试连接",
+  "remoteDirectTestOk": "连接成功 · {ms} ms",
+  "@remoteDirectTestOk": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "remoteDirectTestFail": "连接失败",
+  "remoteDirectSaved": "已保存",
+  "remoteDirectHelp": "在这台手机或服务器上运行 dsh web，把地址和启动时打印的访问 Token 填在这里；也可以直接粘贴带 ?token= 的完整链接。",
+  "webDirectUnavailable": "直连服务器请在原生对话和文件页里使用",
   "remotePairEntry": "扫码配对电脑",
   "remotePairEntryHint": "扫电脑上 Remote 插件的二维码，免注册 Remote 账号（需先登录 DeepSeek）",
   "remotePairAddComputer": "扫码添加电脑",
@@ -16021,6 +16060,7 @@
   "searchKwSlimMode": "精简,简洁,收起,隐藏,功能太多,臃肿,伙伴,小屋,酒馆,桌宠,宠物,鲸屿,社区,论坛",
   "searchKwAgents": "Agent,Claude,Codex,Antigravity,agy,外部 Agent,登录 Agent,权限模式,跳过权限",
   "searchKwAgentChannels": "自定义渠道,第三方渠道,第三方中转,中转站,聚合站,API Key,官方登录,OAuth,本地网关,切换渠道",
+  "searchKwAddDirectHost": "直连,直连服务器,局域网,HTTPS,令牌,Token",
   "selfUpdateTransport": "安装路线",
   "selfUpdateSystem": "正常安装（默认）",
   "selfUpdateShizuku": "Shizuku",
@@ -18293,6 +18333,15 @@
   "statePasteDenied": "未获粘贴权限，请再点一次「粘贴」",
   "statePasteBusy": "粘贴弹窗还没关好，请先完成或取消再试",
   "statePasteFailed": "读不到剪贴板，请重试或手动输入",
+  "stateDirectHost": "直连服务器",
+  "stateHostDirectLabel": "{name} · 直连",
+  "@stateHostDirectLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "systemActionsTitle": "系统操作",
   "systemActionsSubtitle": "让 AI 帮你打开应用和系统页面，随时可以关",
   "systemActionsReady": "已开启",

@@ -74,7 +74,10 @@ class WebHome extends ConsumerStatefulWidget {
 class _WebHomeState extends ConsumerState<WebHome> {
   var _link = DshWebLink();
 
-  bool get _scripted => ref.read(activeHostProvider).kind != HostKind.relay;
+  bool get _scripted {
+    final kind = ref.read(activeHostProvider).kind;
+    return kind == HostKind.local || kind == HostKind.ssh;
+  }
 
   /// The conversation the page last reported (or was sent to).
   String? _webSession;

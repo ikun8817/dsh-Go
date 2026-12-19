@@ -188,6 +188,9 @@ final readListIdentityProvider = Provider<ReadListIdentity?>((ref) {
     case HostKind.computer:
       // Nothing here vouches for who the lists belong to; they are read afresh.
       return null;
+    case HostKind.direct:
+      // Nothing on the host pins its identity for us; cached lists are read afresh.
+      return null;
     case HostKind.ssh:
       final hosts = ref.watch(hostsProvider);
       final host = hosts.sshById(selected.id);
