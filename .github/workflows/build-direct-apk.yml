@@ -84,6 +84,30 @@ jobs:
       - name: Build the arm64 runtime
         run: bash runtime/build-runtime.sh arm64-v8a
 
+      - name: Materialize the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${KEYSTORE_BASE64:?missing ANDROID_KEYSTORE_BASE64}"
+          : "${STORE_PASSWORD:?missing ANDROID_KEYSTORE_PASSWORD}"
+          : "${KEY_ALIAS:?missing ANDROID_KEY_ALIAS}"
+          : "${KEY_PASSWORD:?missing KEY_PASSWORD}"
+          store="$RUNNER_TEMP/dshgo-release.p12"
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$store"
+          cat > app/android/key.properties <<EOF
+          storeFile=$store
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          umask 022
+          echo "Signed with key alias $KEY_ALIAS"
+
       - name: Build the arm64 release APK
         run: bash tooling/build-apk.sh -f arm64 --release --no-companion --no-star --build-name 2.1.2-direct
 
@@ -94,3 +118,7 @@ jobs:
           path: app/build/app/outputs/flutter-apk/app-arm64-release.apk
           if-no-files-found: error
           retention-days: 7
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/dshgo-release.p12" app/android/key.properties
