@@ -232,6 +232,7 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
       throw StateError('link closed');
     }
     final previous = _client;
+    final reconnect = _everConnected;
     _client = client;
     _lastConnect = connectDuration;
     _backoff.reset();
@@ -243,8 +244,14 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
     if (cookie != null) unawaited(_saveCookie(cookie).catchError((_) {}));
     _watchHealth(client);
     _emit(HostLinkStatus(HostLinkPhase.connected, completed: const {HostLinkStep.login}));
-    if (previous != null && !identical(previous, client)) {
+    // A reconnect after `_drop` has no previous client (`_client` was cleared),
+    // but the controller still holds the retired one: publish every client
+    // after the first, or the app shows "connected" while its engine calls keep
+    // failing on the closed client.
+    if (reconnect) {
       _clients.add(client);
+    }
+    if (previous != null && !identical(previous, client)) {
       unawaited(previous.close().catchError((_) {}));
     }
     return client;
