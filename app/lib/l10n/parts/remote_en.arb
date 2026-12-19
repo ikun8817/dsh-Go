@@ -709,5 +709,6 @@
   "remoteDirectTestFail": "Connection failed",
   "remoteDirectSaved": "Saved",
   "remoteDirectHelp": "Run dsh web on this phone or a server, then enter its address and the access token it printed. You can also paste the full link carrying ?token=.",
-  "webDirectUnavailable": "Use the native chat and files with a direct server"
+  "webDirectUnavailable": "Use the native chat and files with a direct server",
+  "remoteDirectPasteLink": "Paste link and parse"
 }

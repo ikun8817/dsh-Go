@@ -7724,6 +7724,7 @@
   "remoteDirectSaved": "Сохранено",
   "remoteDirectHelp": "Запустите dsh web на этом телефоне или сервере и введите его адрес и токен доступа, который он вывел. Также можно вставить полную ссылку с ?token=.",
   "webDirectUnavailable": "Для прямого сервера используйте нативный чат и файлы",
+  "remoteDirectPasteLink": "Вставить ссылку и разобрать",
   "remotePairEntry": "Сопрячь компьютер по QR",
   "remotePairEntryHint": "Отсканируйте QR-код в плагине Remote на компьютере. Аккаунт Remote не нужен (сначала войдите в DeepSeek).",
   "remotePairAddComputer": "Добавить компьютер по QR",

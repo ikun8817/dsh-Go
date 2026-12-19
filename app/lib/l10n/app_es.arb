@@ -7724,6 +7724,7 @@
   "remoteDirectSaved": "Guardado",
   "remoteDirectHelp": "Ejecuta dsh web en este teléfono o en un servidor e introduce su dirección y el token de acceso que imprimió. También puedes pegar el enlace completo con ?token=.",
   "webDirectUnavailable": "Usa el chat y los archivos nativos con un servidor directo",
+  "remoteDirectPasteLink": "Pegar enlace y analizar",
   "remotePairEntry": "Emparejar equipo con QR",
   "remotePairEntryHint": "Escanea el código QR del plugin Remote en tu equipo; sin cuenta Remote (inicia sesión en DeepSeek primero).",
   "remotePairAddComputer": "Añadir equipo con QR",

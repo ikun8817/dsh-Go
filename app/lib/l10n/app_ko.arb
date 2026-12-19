@@ -7724,6 +7724,7 @@
   "remoteDirectSaved": "저장됨",
   "remoteDirectHelp": "이 휴대폰이나 서버에서 dsh web을 실행한 뒤 주소와 실행 시 출력된 액세스 토큰을 입력하세요. ?token=이 포함된 전체 링크를 붙여넣어도 됩니다.",
   "webDirectUnavailable": "직접 연결 서버에서는 네이티브 채팅과 파일을 사용하세요",
+  "remoteDirectPasteLink": "링크 붙여넣고 분석",
   "remotePairEntry": "QR 코드로 컴퓨터 페어링",
   "remotePairEntryHint": "컴퓨터의 Remote 플러그인 QR 코드를 스캔하세요. Remote 계정이 필요 없어요 (먼저 DeepSeek 로그인 필요).",
   "remotePairAddComputer": "QR 코드로 컴퓨터 추가",

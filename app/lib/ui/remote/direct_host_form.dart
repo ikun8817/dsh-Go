@@ -162,6 +162,37 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
     return DshLaunchUrl.tryParse(_url.text.trim())?.token ?? '';
   }
 
+  /// The URL field's one-tap paste: split a copied `?token=` launch link into
+  /// address and token, or take a full URL / bare token on its own.
+  Future<void> _pasteLink() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    if (!mounted) return;
+    final text = data?.text?.trim();
+    if (text == null || text.isEmpty) return;
+    final launch = DshLaunchUrl.tryParse(text);
+    final baseOnly = launch == null ? parseDirectBaseUrl(text) : null;
+    final bareToken = launch == null && baseOnly == null && !RegExp(r'\s').hasMatch(text) ? text : null;
+    if (launch == null && baseOnly == null && bareToken == null) {
+      setState(() => _formError = context.l10n.remoteDirectUrlInvalid);
+      return;
+    }
+    setState(() {
+      _formError = null;
+      if (launch != null) {
+        _url.text = launch.baseUri.toString();
+        _token.text = launch.token;
+        if (_name.text.trim().isEmpty) _name.text = launch.baseUri.host;
+        _errors = {..._errors}..remove(_F.url)..remove(_F.token);
+      } else if (baseOnly != null) {
+        _url.text = baseOnly.toString();
+        _errors = {..._errors}..remove(_F.url);
+      } else {
+        _token.text = bareToken!;
+        _errors = {..._errors}..remove(_F.token);
+      }
+    });
+  }
+
   /// Typing in a field clears its error.
   void _edited(_F field) {
     if (_errors.containsKey(field)) setState(() => _errors = {..._errors}..remove(field));
@@ -368,6 +399,10 @@ class _DirectHostFormPageState extends ConsumerState<DirectHostFormPage> {
                       error: _errors[_F.url],
                       label: l10n.remoteDirectUrl,
                       helper: l10n.remoteDirectUrlNote,
+                      trailing: _SmallTextButton(
+                        label: l10n.remoteDirectPasteLink,
+                        onPressed: _pasteLink,
+                      ),
                       child: TextField(
                         controller: _url,
                         autocorrect: false,

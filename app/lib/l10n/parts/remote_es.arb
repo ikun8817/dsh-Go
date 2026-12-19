@@ -577,5 +577,6 @@
   "remoteDirectTestFail": "Error de conexión",
   "remoteDirectSaved": "Guardado",
   "remoteDirectHelp": "Ejecuta dsh web en este teléfono o en un servidor e introduce su dirección y el token de acceso que imprimió. También puedes pegar el enlace completo con ?token=.",
-  "webDirectUnavailable": "Usa el chat y los archivos nativos con un servidor directo"
+  "webDirectUnavailable": "Usa el chat y los archivos nativos con un servidor directo",
+  "remoteDirectPasteLink": "Pegar enlace y analizar"
 }

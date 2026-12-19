@@ -577,5 +577,6 @@
   "remoteDirectTestFail": "接続に失敗しました",
   "remoteDirectSaved": "保存しました",
   "remoteDirectHelp": "この端末またはサーバーで dsh web を起動し、アドレスと起動時に表示されたアクセストークンを入力します。?token= 付きの完全なリンクを貼り付けることもできます。",
-  "webDirectUnavailable": "ダイレクトサーバーではネイティブのチャットとファイルをお使いください"
+  "webDirectUnavailable": "ダイレクトサーバーではネイティブのチャットとファイルをお使いください",
+  "remoteDirectPasteLink": "リンクを貼り付けて解析"
 }

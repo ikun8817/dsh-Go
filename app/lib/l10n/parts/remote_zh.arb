@@ -1306,5 +1306,6 @@
   "remoteDirectTestFail": "连接失败",
   "remoteDirectSaved": "已保存",
   "remoteDirectHelp": "在这台手机或服务器上运行 dsh web，把地址和启动时打印的访问 Token 填在这里；也可以直接粘贴带 ?token= 的完整链接。",
-  "webDirectUnavailable": "直连服务器请在原生对话和文件页里使用"
+  "webDirectUnavailable": "直连服务器请在原生对话和文件页里使用",
+  "remoteDirectPasteLink": "粘贴链接并解析"
 }

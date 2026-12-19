@@ -7724,6 +7724,7 @@
   "remoteDirectSaved": "保存しました",
   "remoteDirectHelp": "この端末またはサーバーで dsh web を起動し、アドレスと起動時に表示されたアクセストークンを入力します。?token= 付きの完全なリンクを貼り付けることもできます。",
   "webDirectUnavailable": "ダイレクトサーバーではネイティブのチャットとファイルをお使いください",
+  "remoteDirectPasteLink": "リンクを貼り付けて解析",
   "remotePairEntry": "QR コードでパソコンをペアリング",
   "remotePairEntryHint": "パソコンの Remote プラグインの QR コードを読み取ります。Remote アカウント不要（先に DeepSeek へログインが必要）",
   "remotePairAddComputer": "QR スキャンでパソコンを追加",
