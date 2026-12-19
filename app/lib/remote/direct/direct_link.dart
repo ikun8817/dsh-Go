@@ -79,6 +79,7 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
   Future<DshClient>? _opening;
   bool _closed = false;
   bool _lost = false;
+  bool _everConnected = false;
   Duration? _lastConnect;
 
   @override
@@ -126,7 +127,9 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
         return client;
       } on HostLinkError catch (error) {
         if (_closed) rethrow;
-        final retryable = error.retryable && (retryFirstOpen || !first) && !_backoff.exhausted;
+        // Once a host has been reached, a later outage is something to wait
+        // out, not a reason to give up until the app is restarted.
+        final retryable = error.retryable && (retryFirstOpen || !first) && (_everConnected || !_backoff.exhausted);
         first = false;
         if (!retryable) {
           _emit(HostLinkStatus(HostLinkPhase.failed, error: error, attempt: _backoff.attempt));
@@ -165,7 +168,14 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
       try {
         return await _connected(await _open(baseUri: baseUri, cookie: secrets.cookie), watch.elapsed);
       } on DshHttpException catch (error) {
-        if (!error.isUnauthorized && !error.isForbidden) rethrow;
+        if (!error.isUnauthorized && !error.isForbidden) {
+          throw HostLinkError(
+            error.statusCode >= 500 ? HostLinkErrorKind.unreachable : HostLinkErrorKind.other,
+            appL10n.remoteErrDshSignIn,
+            detail: '$error',
+            retryable: error.statusCode >= 500,
+          );
+        }
         if (!secrets.hasToken) {
           throw HostLinkError(HostLinkErrorKind.authFailed, appL10n.remoteErrDshSignInExpired, detail: '$error');
         }
@@ -174,6 +184,13 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
         if (!secrets.hasToken) {
           throw HostLinkError(HostLinkErrorKind.authFailed, appL10n.remoteErrDshSignInExpired, detail: '$error');
         }
+      } on DshTransportException catch (error) {
+        // Host down or restarting while resuming on the stored cookie.
+        throw HostLinkError(HostLinkErrorKind.unreachable, appL10n.remoteErrHostUnreachable, detail: '$error', retryable: true);
+      } on TimeoutException catch (error) {
+        throw HostLinkError(HostLinkErrorKind.unreachable, appL10n.remoteErrHostUnreachable, detail: '$error', retryable: true);
+      } on DshException catch (error) {
+        throw HostLinkError(HostLinkErrorKind.unreachable, appL10n.remoteErrHostUnreachable, detail: '$error', retryable: true);
       }
     }
 
@@ -198,6 +215,8 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
       throw HostLinkError(HostLinkErrorKind.unreachable, appL10n.remoteErrSignInTimeout, detail: '$error', retryable: true);
     } on DshProtocolException catch (error) {
       throw HostLinkError(HostLinkErrorKind.authFailed, appL10n.remoteErrDshSignIn, detail: '$error');
+    } on DshException catch (error) {
+      throw HostLinkError(HostLinkErrorKind.unreachable, appL10n.remoteErrHostUnreachable, detail: '$error', retryable: true);
     }
   }
 
@@ -217,6 +236,7 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
     _lastConnect = connectDuration;
     _backoff.reset();
     _lost = false;
+    _everConnected = true;
     // Persisting the cookie keeps the next start (and a reconnect) from
     // spending a token that may already have rotated.
     final cookie = _connectionOf(client)?.cookie;
@@ -240,6 +260,22 @@ class DirectHostLink implements HostLink, NetworkInspectableHostLink {
   Future<void> _check() async {
     final client = _client;
     if (client == null || !identical(_client, client) || _lost) return;
+    // Plain HTTP health can look fine while the mux is stuck (it stops after a
+    // refused upgrade, 401/403). Rebuild the client instead of keeping a dead
+    // socket until the app is restarted.
+    final muxState = client.mux.state;
+    if (muxState != DshConnectionState.connected) {
+      final auth = muxState == DshConnectionState.unauthorized || muxState == DshConnectionState.idle;
+      _drop(
+        client,
+        HostLinkError(
+          auth ? HostLinkErrorKind.authFailed : HostLinkErrorKind.unreachable,
+          auth ? appL10n.remoteErrDshSignInExpired : appL10n.remoteErrHostUnreachable,
+          retryable: true,
+        ),
+      );
+      return;
+    }
     final connection = _connectionOf(client);
     if (connection == null) return;
     final health = await connection.checkHealth().catchError((_) => DshHealth.unreachable);
